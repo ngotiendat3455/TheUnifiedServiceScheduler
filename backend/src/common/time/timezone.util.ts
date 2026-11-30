@@ -56,6 +56,21 @@ export function formatLocalDateInTimezone(instant: Date, timeZone: string): stri
 }
 
 /**
+ * Formats an instant into HH:MM (24-hour) in the given IANA timezone.
+ */
+export function formatLocalTimeHHMM(instant: Date, timeZone: string): string {
+  const { hour, minute } = extractPartsInTimezone(instant, timeZone);
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+/**
+ * Formats an instant into "YYYY-MM-DD HH:MM" in the given IANA timezone.
+ */
+export function formatLocalDateTimeDisplay(instant: Date, timeZone: string): string {
+  return `${formatLocalDateInTimezone(instant, timeZone)} ${formatLocalTimeHHMM(instant, timeZone)}`;
+}
+
+/**
  * Adds a signed integer number of calendar days to a YYYY-MM-DD string.
  */
 export function addDaysToDateString(dateStr: string, daysToAdd: number): string {
