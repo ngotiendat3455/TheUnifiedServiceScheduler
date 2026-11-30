@@ -1,7 +1,7 @@
 # Feature Spec F2: Phân Hệ Xác Thực & Phân Quyền (JWT sang HttpOnly Cookie ở NestJS)
 
 * **Feature ID:** `F2`
-* **Trạng thái:** `SPEC_READY` (Chờ duyệt trước khi viết code)
+* **Trạng thái:** `DONE` (Đã triển khai & vượt qua 100% E2E Tests `AC1`–`AC7`)
 * **Phụ thuộc:** [F1-database-schema-and-seed.md](file:///d:/AssignmentKeyloop/context/features/F1-database-schema-and-seed.md), [coding-standard.md](file:///d:/AssignmentKeyloop/context/coding-standard.md), [wbs.md](file:///d:/AssignmentKeyloop/context/wbs.md)
 * **Mục tiêu cốt lõi:** Xây dựng cơ chế **Login / Register + Phân quyền theo 3 Personas (`RBAC` & `Dealership Scope`)** an toàn bằng **JWT lưu trong `HttpOnly Cookie` từ NestJS**, đồng thời hỗ trợ song song `Bearer Token` cho Swagger/cURL và chế độ **1-Click Demo Switch** mà không làm phình phạm vi dự án.
 
@@ -169,10 +169,10 @@ Thiết lập `JwtAuthGuard` làm Global Guard mặc định trên toàn bộ �
 
 Chặng `F2` chỉ được đánh dấu hoàn thành (`DONE`) khi vượt qua đủ 7 bài kiểm thử tự động sau:
 
-- [ ] **AC1 — Safe Customer Registration & Cookie Issuance:** `POST /auth/register` lưu mật khẩu đã băm `bcrypt`, luôn gán `role = 'CUSTOMER'` (kể cả khi cố tình gửi payload thừa), trả header `Set-Cookie` có cờ `HttpOnly; Path=/; SameSite=Lax`, và JSON trả về **không chứa** `password_hash`.
-- [ ] **AC2 — Credential Validation & Anti-Enumeration:** Đăng nhập đúng trả `200 OK` + Cookie; đăng nhập sai mật khẩu hoặc email không tồn tại đều trả `401 Unauthorized` đồng nhất; đăng ký trùng email trả `409 Conflict`.
-- [ ] **AC3 — Dual-Token Extractor (Cookie + Bearer):** Gọi `GET /auth/me` bằng `Cookie: kss_access_token=<jwt>` thành công `200 OK`, VÀ gọi bằng header `Authorization: Bearer <jwt>` (không gửi cookie) cũng thành công `200 OK`.
-- [ ] **AC4 — Clean Logout:** `POST /auth/logout` trả header xóa cookie (`Expires=Thu, 01 Jan 1970...` / `Max-Age=0`).
-- [ ] **AC5 — RBAC Role Enforcement:** Tài khoản `CUSTOMER` hoặc `SERVICE_ADVISOR` gọi thử vào route yêu cầu `@Roles('WORKSHOP_MANAGER')` nhận đúng `403 Forbidden`.
-- [ ] **AC6 — Dealership & Ownership Isolation (Anti-IDOR):** Nhân sự thuộc chi nhánh `HCM_Q1` gọi API vận hành của `HCM_Q7` nhận `403 Forbidden`; Khách hàng A thao tác lên xe/lịch hẹn của Khách hàng B bị từ chối.
-- [ ] **AC7 — Demo Switch Production Guard:** Khi đặt `ENABLE_DEMO_PERSONA_SWITCH=false`, endpoint `POST /auth/demo-login` lập tức từ chối với `403 Forbidden`.
+- [x] **AC1 — Safe Customer Registration & Cookie Issuance:** `POST /auth/register` lưu mật khẩu đã băm `bcrypt`, luôn gán `role = 'CUSTOMER'` (kể cả khi cố tình gửi payload thừa), trả header `Set-Cookie` có cờ `HttpOnly; Path=/; SameSite=Lax`, và JSON trả về **không chứa** `password_hash`.
+- [x] **AC2 — Credential Validation & Anti-Enumeration:** Đăng nhập đúng trả `200 OK` + Cookie; đăng nhập sai mật khẩu hoặc email không tồn tại đều trả `401 Unauthorized` đồng nhất; đăng ký trùng email trả `409 Conflict`.
+- [x] **AC3 — Dual-Token Extractor (Cookie + Bearer):** Gọi `GET /auth/me` bằng `Cookie: kss_access_token=<jwt>` thành công `200 OK`, VÀ gọi bằng header `Authorization: Bearer <jwt>` (không gửi cookie) cũng thành công `200 OK`.
+- [x] **AC4 — Clean Logout:** `POST /auth/logout` trả header xóa cookie (`Expires=Thu, 01 Jan 1970...` / `Max-Age=0`).
+- [x] **AC5 — RBAC Role Enforcement:** Tài khoản `CUSTOMER` hoặc `SERVICE_ADVISOR` gọi thử vào route yêu cầu `@Roles('WORKSHOP_MANAGER')` nhận đúng `403 Forbidden`.
+- [x] **AC6 — Dealership & Ownership Isolation (Anti-IDOR):** Nhân sự thuộc chi nhánh `HCM_Q1` gọi API vận hành của `HCM_Q7` nhận `403 Forbidden`; Khách hàng A thao tác lên xe/lịch hẹn của Khách hàng B bị từ chối.
+- [x] **AC7 — Demo Switch Production Guard:** Khi đặt `ENABLE_DEMO_PERSONA_SWITCH=false`, endpoint `POST /auth/demo-login` lập tức từ chối với `403 Forbidden`.
