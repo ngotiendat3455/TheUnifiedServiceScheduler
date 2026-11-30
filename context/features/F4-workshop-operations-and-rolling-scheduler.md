@@ -1,7 +1,7 @@
 # Feature Spec F4: Workshop Operations Backend & Rolling Scheduler
 
 * **Feature ID:** `F4`
-* **Trạng thái:** `SPEC_READY` (Chờ duyệt trước khi viết code)
+* **Trạng thái:** `DONE` (Đã triển khai & vượt qua 100% E2E Tests `AC1`–`AC7`)
 * **Phụ thuộc:** [F1-database-schema-and-seed.md](file:///d:/AssignmentKeyloop/context/features/F1-database-schema-and-seed.md), [F2-auth-login-register.md](file:///d:/AssignmentKeyloop/context/features/F2-auth-login-register.md), [F3-core-availability-and-booking-engine.md](file:///d:/AssignmentKeyloop/context/features/F3-core-availability-and-booking-engine.md)
 * **Mục tiêu cốt lõi:** Hoàn thiện toàn bộ tầng Backend vận hành xưởng cho **Lễ tân (`Service Advisor`)** và **Quản lý xưởng (`Workshop Manager`)**: cung cấp dữ liệu tổng hợp cho Dashboard ngày, xác nhận khách trước 1 giờ, tạo khoảng thời gian bận/bảo trì trong ngày (`Block Time` — `resource_blocks`), và luồng **Điều phối thủ công có gợi ý (`AWAITING_REASSIGNMENT` $\rightarrow$ `CONFIRMED`)** bảo toàn tuyệt đối 7 Invariants, cùng Cronjob cuốn chiếu 60 ngày hằng đêm.
 
@@ -135,10 +135,10 @@ Tiền tố chung: `/api/v1` (Mọi API dưới đây đều kiểm tra cứng `
 
 ## Phần 4: Tiêu Chí Nghiệm Thu Chặng F4 (Acceptance Criteria & Automated Tests)
 
-- [ ] **AC1 — Intraday Block Time (`resource_blocks`):** Tạo Block Time bảo trì `Bay #1` từ `13:00–14:30` chỉ khóa đúng khoảng `13:00–14:30` trên `Bay #1`; các khung `08:00–12:00` và `15:00–17:00` của `Bay #1` vẫn đặt lịch bình thường; bảng `appointments` không bị chèn dòng rỗng vi phạm Invariant #5.
-- [ ] **AC2 — Downgrade to `AWAITING_REASSIGNMENT` & Partial Resource Hold:** Khi Thợ Khánh đang có lịch `CONFIRMED` (`09:00–10:30` trên `Bay #1`) mà bị báo `SICK_LEAVE` (hoặc tạo `STAFF_UNAVAILABLE` Block Time đè vào `09:00–10:30`), lịch tự động đổi sang `status = 'AWAITING_REASSIGNMENT'`, đồng thời `Bay #1` vẫn được giữ khóa không bị khách mới chiếm mất.
-- [ ] **AC3 — Manual Re-assign Back to `CONFIRMED`:** Gọi `GET /replacement-options` trả đúng danh sách thợ đủ `required_skill` đang rảnh; Manager gọi `POST /reassign` chọn Thợ Nam hợp lệ $\rightarrow$ Lịch cập nhật sang Thợ Nam và chuyển `status` từ `AWAITING_REASSIGNMENT` về lại `CONFIRMED`.
-- [ ] **AC4 — Strict Qualification Guard Keeps `AWAITING_REASSIGNMENT` (Invariant #4):** Khi Thợ Tuấn (chuyên gia EV duy nhất) nghỉ ốm khiến ca `EV_HV_BATTERY_DIAG` về `AWAITING_REASSIGNMENT`, `GET /replacement-options` trả `eligibleTechnicians: []`; nếu cố gọi `POST /reassign` gán sang thợ thường thì bị chặn `400 SKILL_MISMATCH` và lịch vẫn giữ nguyên ở `AWAITING_REASSIGNMENT` (cấm lên `CONFIRMED` và cấm bấm `IN_PROGRESS`).
-- [ ] **AC5 — Resolution via Reschedule or Cancel:** Với ca EV không có người thay trong ngày ở `AC4`, gọi `POST /reschedule` sang ngày hôm sau (khi Thợ Tuấn đi làm lại) đưa lịch về lại `CONFIRMED` thành công; hoặc gọi `PATCH /cancel` chuyển sang `CANCELLED` và giải phóng ngay `Bay` (**Invariant #7**).
-- [ ] **AC6 — Receptionist 1-Hour Pre-Arrival Verification:** `PATCH /verify-arrival` cập nhật `VERIFIED` trên lịch `CONFIRMED` và loại khỏi `preArrivalQueue`.
-- [ ] **AC7 — Non-Destructive Rolling Scheduler:** `syncRollingHorizon(60)` điền đủ lịch 60 ngày tới mà không ghi đè các dòng `SICK_LEAVE` hay ảnh hưởng tới `resource_blocks`.
+- [x] **AC1 — Intraday Block Time (`resource_blocks`):** Tạo Block Time bảo trì `Bay #1` từ `13:00–14:30` chỉ khóa đúng khoảng `13:00–14:30` trên `Bay #1`; các khung `08:00–12:00` và `15:00–17:00` của `Bay #1` vẫn đặt lịch bình thường; bảng `appointments` không bị chèn dòng rỗng vi phạm Invariant #5.
+- [x] **AC2 — Downgrade to `AWAITING_REASSIGNMENT` & Partial Resource Hold:** Khi Thợ Khánh đang có lịch `CONFIRMED` (`09:00–10:30` trên `Bay #1`) mà bị báo `SICK_LEAVE` (hoặc tạo `STAFF_UNAVAILABLE` Block Time đè vào `09:00–10:30`), lịch tự động đổi sang `status = 'AWAITING_REASSIGNMENT'`, đồng thời `Bay #1` vẫn được giữ khóa không bị khách mới chiếm mất.
+- [x] **AC3 — Manual Re-assign Back to `CONFIRMED`:** Gọi `GET /replacement-options` trả đúng danh sách thợ đủ `required_skill` đang rảnh; Manager gọi `POST /reassign` chọn Thợ Nam hợp lệ $\rightarrow$ Lịch cập nhật sang Thợ Nam và chuyển `status` từ `AWAITING_REASSIGNMENT` về lại `CONFIRMED`.
+- [x] **AC4 — Strict Qualification Guard Keeps `AWAITING_REASSIGNMENT` (Invariant #4):** Khi Thợ Tuấn (chuyên gia EV duy nhất) nghỉ ốm khiến ca `EV_HV_BATTERY_DIAG` về `AWAITING_REASSIGNMENT`, `GET /replacement-options` trả `eligibleTechnicians: []`; nếu cố gọi `POST /reassign` gán sang thợ thường thì bị chặn `400 SKILL_MISMATCH` và lịch vẫn giữ nguyên ở `AWAITING_REASSIGNMENT` (cấm lên `CONFIRMED` và cấm bấm `IN_PROGRESS`).
+- [x] **AC5 — Resolution via Reschedule or Cancel:** Với ca EV không có người thay trong ngày ở `AC4`, gọi `POST /reschedule` sang ngày hôm sau (khi Thợ Tuấn đi làm lại) đưa lịch về lại `CONFIRMED` thành công; hoặc gọi `PATCH /cancel` chuyển sang `CANCELLED` và giải phóng ngay `Bay` (**Invariant #7**).
+- [x] **AC6 — Receptionist 1-Hour Pre-Arrival Verification:** `PATCH /verify-arrival` cập nhật `VERIFIED` trên lịch `CONFIRMED` và loại khỏi `preArrivalQueue`.
+- [x] **AC7 — Non-Destructive Rolling Scheduler:** `syncRollingHorizon(60)` điền đủ lịch 60 ngày tới mà không ghi đè các dòng `SICK_LEAVE` hay ảnh hưởng tới `resource_blocks`.
