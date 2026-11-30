@@ -1,40 +1,42 @@
 # Current Active Feature Dashboard
 
-* **Active Feature:** `F1` — [F1-database-schema-and-seed.md](file:///d:/AssignmentKeyloop/context/features/F1-database-schema-and-seed.md)
-* **Ready Feature Specs (Complete 6/6 Suite):**
-  1. `F1` — [F1-database-schema-and-seed.md](file:///d:/AssignmentKeyloop/context/features/F1-database-schema-and-seed.md) (`SPEC_READY`)
-  2. `F2` — [F2-auth-login-register.md](file:///d:/AssignmentKeyloop/context/features/F2-auth-login-register.md) (`SPEC_READY`)
-  3. `F3` — [F3-core-availability-and-booking-engine.md](file:///d:/AssignmentKeyloop/context/features/F3-core-availability-and-booking-engine.md) (`SPEC_READY`)
-  4. `F4` — [F4-workshop-operations-and-rolling-scheduler.md](file:///d:/AssignmentKeyloop/context/features/F4-workshop-operations-and-rolling-scheduler.md) (`SPEC_READY`)
-  5. `F5` — [F5-conversational-ai-booking-backend.md](file:///d:/AssignmentKeyloop/context/features/F5-conversational-ai-booking-backend.md) (`SPEC_READY`)
-  6. `F6` — [F6-showcase-ui-observability-and-deliverables.md](file:///d:/AssignmentKeyloop/context/features/F6-showcase-ui-observability-and-deliverables.md) (`SPEC_READY`)
-* **Overall Status:** `ALL_SPECS_COMPLETE — READY_FOR_F1_IMPLEMENTATION`
-* **Tech Stack Locked:** `NestJS` + `PostgreSQL 16 (Prisma + Raw GiST SQL Migration)` + `Next.js (Tailwind v4)` + `AWS Bedrock Agent (Return of Control)`
+* **Completed Features:**
+  1. `F1` — [F1-database-schema-and-seed.md](file:///d:/AssignmentKeyloop/TheUnifiedServiceScheduler/context/features/F1-database-schema-and-seed.md) (`DONE` — 100% `AC1`–`AC6` green)
+* **Next Active Feature:** `F2` — [F2-auth-login-register.md](file:///d:/AssignmentKeyloop/TheUnifiedServiceScheduler/context/features/F2-auth-login-register.md) (`SPEC_READY`)
+* **Remaining Feature Specs:**
+  2. `F2` — [F2-auth-login-register.md](file:///d:/AssignmentKeyloop/TheUnifiedServiceScheduler/context/features/F2-auth-login-register.md) (`SPEC_READY`)
+  3. `F3` — [F3-core-availability-and-booking-engine.md](file:///d:/AssignmentKeyloop/TheUnifiedServiceScheduler/context/features/F3-core-availability-and-booking-engine.md) (`SPEC_READY`)
+  4. `F4` — [F4-workshop-operations-and-rolling-scheduler.md](file:///d:/AssignmentKeyloop/TheUnifiedServiceScheduler/context/features/F4-workshop-operations-and-rolling-scheduler.md) (`SPEC_READY`)
+  5. `F5` — [F5-conversational-ai-booking-backend.md](file:///d:/AssignmentKeyloop/TheUnifiedServiceScheduler/context/features/F5-conversational-ai-booking-backend.md) (`SPEC_READY`)
+  6. `F6` — [F6-showcase-ui-observability-and-deliverables.md](file:///d:/AssignmentKeyloop/TheUnifiedServiceScheduler/context/features/F6-showcase-ui-observability-and-deliverables.md) (`SPEC_READY`)
+* **Overall Status:** `F1_COMPLETED — READY_FOR_F2_IMPLEMENTATION`
+* **Tech Stack & Layout Locked:** `backend/` (`NestJS` + `Prisma 6` + `PostgreSQL 16 pgvector/btree_gist`) + `frontend/` (`Next.js` + `Tailwind v4`) + `AWS Bedrock Agent (Return of Control)`
 
 ---
 
-## Checklist for `F1 - Database Schema & Seed`
+## Completed Checklist for `F1 - Database Schema & Seed`
 
-- [x] Apply Design Thinking to align Workshop Service Scope (`service_types`) with Chatbot RAG (`service_guidelines`) so `F4` requires zero schema changes.
+- [x] Apply Design Thinking to align Workshop Service Scope (`service_types`) with Chatbot RAG (`service_guidelines` + `rag_document_chunks`) so `F5` requires zero schema changes.
 - [x] Author full technical specification in `context/features/F1-database-schema-and-seed.md`.
-- [ ] User review & sign-off on `F1` specification.
-- [ ] Initialize Monorepo structure (`apps/api`, `apps/web`, `docker-compose.yml`, `.env.example`).
-- [ ] Create Prisma schema + SQL migration with `btree_gist` exclusion constraints & composite 4-way relational FKs.
-- [ ] Implement idempotent 60-day Rolling Roster generator & Scenario-Driven Seed script (including RAG guidelines Markdown export).
-- [ ] Write & run PostgreSQL schema invariant integration tests (`AC1` – `AC6`).
+- [x] User review & sign-off on `F1` specification and `backend/` + `frontend/` repository structure.
+- [x] Initialize workspace infrastructure (`backend/`, `frontend/`, `docker-compose.yml`, `.env.example`, root `package.json`).
+- [x] Create Prisma schema + SQL migration (`20261130160000_init_f1_schema_and_invariants`) with `pgcrypto`, `btree_gist`, `vector`, exclusion constraints (`excl_no_bay_double_booking`, `excl_no_tech_double_booking`), and composite 4-way relational FKs.
+- [x] Implement idempotent 60-day Rolling Roster generator (`syncRollingHorizon`) & Scenario-Driven Seed script (including 10 `docs/service-guides/SG-*.md` Markdown guides and 30 `rag_document_chunks`).
+- [x] Write & run PostgreSQL schema invariant integration tests (`AC1` – `AC6`) + timezone unit tests (`10/10` passing).
 
 ---
 
 ## Blockers, AI Corrections & Trade-offs Log
 
-* **Design Decision (Service Scope vs. RAG Alignment):** Prevented future drift between `F1` (Database) and `F4` (AI Chatbot) by introducing a bounded 6-service catalog (including a `45-min GENERAL_DIAGNOSTICS` fallback for ambiguous customer symptoms) and a `service_guidelines` table with a strict foreign key to `service_types` plus `is_bookable_online = false` rules for out-of-scope bodywork/tuning requests.
-* **Design Decision (DB-Level 4-Way Integrity):** Added composite `UNIQUE (id, customer_id)` on `vehicles` and `UNIQUE (id, dealership_id)` on `service_bays` and `technicians` so `appointments` enforces Invariant #5 physically via composite foreign keys alongside `EXCLUDE USING gist` overlap constraints.
-* **Design Refinement (`AWAITING_REASSIGNMENT` + Intraday `Block Time`):** Refined exception handling so an appointment is only `CONFIRMED` while all 3 conditions (Open Bay + Qualified On-Duty Tech + No Conflict/Block) hold. If a technician takes sick leave or an intraday `resource_blocks` (`Block Time`) overlaps an existing booking, the booking downgrades to `AWAITING_REASSIGNMENT` (preserving the lock on its remaining healthy resource) until the Workshop Manager manually reassigns a valid replacement or reschedules/cancels it.
-* **FinOps & AI Architecture Decision (`100% Unified Bedrock Agent` + SQL Context over `SESSION_SUMMARY`):** Consolidated the chat pipeline into a single Unified AWS Bedrock Agent (`RETURN_CONTROL` with 4 tools including `searchServiceGuides` backed by `Titan Embeddings v2` + `pgvector`), enabled short-term `bedrock_session_id` (`TTL = 15m`), and replaced paid 30-day `bedrock_memory_id` (`SESSION_SUMMARY`) with deterministic `$0` SQL customer/vehicle profile injection in `promptSessionAttributes`.
+* **Repository Structure Alignment (`backend/` + `frontend/`):** Detected an existing `frontend/` Next.js workspace in root while earlier specs referenced `apps/api` and `apps/web`. Clarified with developer and standardized on `backend/` + `frontend/` across scripts and context docs.
+* **Prisma Relation Modeling vs. PostgreSQL Composite Nullable FKs:** In `resource_blocks` (`Table 4`), `service_bay_id` and `technician_id` are mutually exclusive nullable columns (`chk_resource_block_single_target`) paired with non-null `dealership_id`. Modeling optional multi-column relations with mixed nullability in `schema.prisma` triggers Prisma schema validation errors, whereas modeling single-column relations in `schema.prisma` and enforcing composite `MATCH SIMPLE` FKs (`fk_resource_block_bay_dealership`, `fk_resource_block_tech_dealership`) + `appointments` 4-way composite FKs directly in `migration.sql` keeps Prisma Client ergonomic while enforcing 100% physical DB integrity.
+* **Design Decision (Service Scope vs. RAG Alignment):** Prevented future drift between `F1` (Database) and `F5` (AI Chatbot) by introducing a bounded 6-service catalog (including a `45-min GENERAL_DIAGNOSTICS` fallback for ambiguous symptoms), 10 structured `docs/service-guides/SG-*.md` files, and pre-chunked `rag_document_chunks` with generated `tsvector` GIN + `vector(1024)` HNSW indexes.
+* **Design Refinement (`AWAITING_REASSIGNMENT` + Intraday `Block Time`):** Included `'AWAITING_REASSIGNMENT'` inside both `btree_gist` exclusion `WHERE` clauses so healthy remaining resources remain physically locked while awaiting Workshop Manager reassignment.
 
 ---
 
-## Next Immediate Steps
+## Next Immediate Steps (`F2 — Auth Login / Register & Persona RBAC`)
 
-1. Confirm `F1` specification with developer (verify the 6 seeded `ServiceTypes`, `powertrain` guard, and Prisma + SQL migration setup).
-2. Begin scaffolding Docker PostgreSQL + `apps/api` database layer and run `AC1`–`AC6` verification tests.
+1. Implement `AuthModule` in `backend/src/auth/` (`POST /auth/register`, `POST /auth/login`, `POST /auth/demo-login`, `POST /auth/logout`, `GET /auth/me`) with `HttpOnly Cookie` + `Dual-Token Extractor` (`Cookie` + `Bearer`).
+2. Add Global `JwtAuthGuard`, `@Public()`, `@Roles()`, `RolesGuard`, and `@CurrentUser()` decorators.
+3. Write and run automated integration/e2e tests for `F2` (`AC1`–`AC7`).

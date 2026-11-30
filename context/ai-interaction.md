@@ -23,7 +23,7 @@ Before writing any code, generating SQL migrations, or modifying existing module
   4. REST Controllers & OpenAPI (`openapi.yaml`) generation
   5. Automated Test Suites (Unit, Integration, Concurrency Stress Tests)
   6. Thin Showcase UI (`Next.js`)
-* **Test-Driven Verification of Core Invariants:** Every critical backend behavior must have automated tests in the NestJS test suite (`apps/api/test/` and `apps/api/src/**/*.spec.ts`), explicitly covering:
+* **Test-Driven Verification of Core Invariants:** Every critical backend behavior must have automated tests in the NestJS test suite (`backend/test/` and `backend/src/**/*.spec.ts`), explicitly covering:
   * No double-booking for `ServiceBay` or `Technician` (Invariants #1 & #2)
   * Continuous full-duration availability across `[start_time, end_time)` within operating/shift hours (Invariant #3)
   * Technician skill qualification matching during booking and `Re-assign` (Invariant #4)

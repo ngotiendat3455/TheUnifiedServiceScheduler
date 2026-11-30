@@ -1,7 +1,7 @@
 # Feature Spec F1: Phạm Vi Dịch Vụ, Database Schema & Seed Data
 
 * **Feature ID:** `F1`
-* **Trạng thái:** `SPEC_READY` (Chờ duyệt trước khi viết code)
+* **Trạng thái:** `DONE` (Đã triển khai & vượt qua 100% Integration Tests `AC1`–`AC6`)
 * **Phụ thuộc:** [requirement.md](file:///d:/AssignmentKeyloop/requirement.md), [project-overview.md](file:///d:/AssignmentKeyloop/context/project-overview.md), [coding-standard.md](file:///d:/AssignmentKeyloop/context/coding-standard.md)
 * **Mục tiêu cốt lõi:** Xác định dứt điểm **Phạm vi Dịch vụ Xưởng & Sổ tay RAG (`Service Scope & Guidelines`)** bằng Design Thinking để khi sang `F4 (AI Chatbot)` không bao giờ bị lệch dữ liệu hay phải sửa lại Database, sau đó chốt toàn bộ **PostgreSQL Schema, State Machine, Ràng buộc Bất biến vật lý và Seed Data**.
 
@@ -366,7 +366,7 @@ Bộ `seed` của `F1` được thiết kế có chủ đích để vừa chạy
    * `lan.le@keyloop-demo.vn` (*Lễ tân — Chị Lan*, thuộc `HCM_Q7`).
    * `hung.tran@keyloop-demo.vn` (*Quản lý xưởng — Anh Hùng*, thuộc `HCM_Q7`).
 3. **6 Gói dịch vụ (`service_types`) + 10 Bài hướng dẫn Sổ tay (`service_guidelines`):**
-   * Phủ đủ 6 gói ở Phần 1 + 10 bài hướng dẫn chi tiết (mốc 10k, 40k, phanh kêu, điều hòa nóng, lỗi pin EV, đèn Check Engine, chính sách hủy/trễ hẹn, và từ chối đồng sơn/độ xe online) kèm script xuất ra thư mục `docs/rag-knowledge-base/` để sẵn sàng đồng bộ lên AWS Bedrock Knowledge Base ở `F4`.
+   * Phủ đủ 6 gói ở Phần 1 + 10 bài hướng dẫn chi tiết (mốc 10k, 40k, phanh kêu, điều hòa nóng, lỗi pin EV, đèn Check Engine, chính sách hủy/trễ hẹn, và từ chối đồng sơn/độ xe online) tại thư mục `docs/service-guides/` và băm sẵn vào `rag_document_chunks` để phục vụ Hybrid RAG ở `F5`.
 4. **Hàm Khởi tạo Cuốn chiếu 60 Ngày (`RosterGenerator`):**
    * Chạy ngay trong bước Seed (và dùng lại cho Cronjob hằng đêm): sinh dòng cho **60 ngày tiếp theo** vào `bay_daily_schedules` (Table 1) và `technician_daily_rosters` (Table 2), tự động đánh dấu `CLOSED_HOLIDAY` cho các ngày nằm trong `dealership_holidays` và `OFF` cho ngày Chủ nhật của thợ.
 
@@ -376,9 +376,9 @@ Bộ `seed` của `F1` được thiết kế có chủ đích để vừa chạy
 
 Chặng `F1` chỉ được đánh dấu hoàn thành (`DONE`) khi vượt qua toàn bộ các bài kiểm tra thực tế sau trên PostgreSQL container:
 
-- [ ] **AC1 — Single-Command Database Setup:** Chạy `docker compose up -d` và `npm run db:setup` (migrate + seed) hoàn tất sạch sẽ dưới 30 giây, tạo đầy đủ 12 bảng (gồm cả `resource_blocks`), dữ liệu mẫu và lịch cuốn chiếu 60 ngày.
-- [ ] **AC2 — DB-Level Double-Booking Rejection (Invariants #1 & #2):** Integration test thử `INSERT` trực tiếp 2 dòng `appointments` (`CONFIRMED`) giao thoa thời gian (`09:00–11:00` và `10:00–12:00`) trên cùng `service_bay_id` hoặc cùng `technician_id` $\rightarrow$ PostgreSQL bắt buộc ném lỗi `23P01 (exclusion_violation)`.
-- [ ] **AC3 — Adjacent Half-Open Interval Allowed:** `INSERT` ca 1 lúc `09:00–11:00` và ca 2 lúc `11:00–13:00` trên cùng Khoang & Thợ $\rightarrow$ Thành công 100% nhờ quy ước `[)`.
-- [ ] **AC4 — Cancelled Slot Re-bookable Immediately (Invariant #7):** Khi ca `09:00–11:00` đổi `status = 'CANCELLED'`, `INSERT` một ca mới trùng đúng `09:00–11:00` trên cùng Khoang & Thợ đó $\rightarrow$ Thành công ngay lập tức.
-- [ ] **AC5 — Cross-Dealership & Wrong-Owner Rejection (Invariant #5):** Integration test thử tạo `Appointment` tại Quận 7 nhưng truyền `service_bay_id` của Quận 1 (hoặc `vehicle_id` không thuộc `customer_id`) $\rightarrow$ PostgreSQL chặn ngay bằng lỗi Foreign Key `23503`.
-- [ ] **AC6 — Idempotent Rolling Roster Generation:** Gọi hàm sinh lịch 60 ngày 2 lần liên tiếp không gây lỗi trùng khóa và không ghi đè các dòng đã được Manager đánh dấu `SICK_LEAVE` hoặc `MAINTENANCE`.
+- [x] **AC1 — Single-Command Database Setup:** Chạy `docker compose up -d` và `npm run db:setup` (migrate + seed) hoàn tất sạch sẽ dưới 30 giây, tạo đầy đủ 15 bảng vật lý (gồm cả `resource_blocks`, `rag_document_chunks`, `chat_sessions`, `chat_messages`), dữ liệu mẫu và lịch cuốn chiếu 60 ngày.
+- [x] **AC2 — DB-Level Double-Booking Rejection (Invariants #1 & #2):** Integration test thử `INSERT` trực tiếp 2 dòng `appointments` (`CONFIRMED`) giao thoa thời gian (`09:00–11:00` và `10:00–12:00`) trên cùng `service_bay_id` hoặc cùng `technician_id` $\rightarrow$ PostgreSQL bắt buộc ném lỗi `23P01 (exclusion_violation)`.
+- [x] **AC3 — Adjacent Half-Open Interval Allowed:** `INSERT` ca 1 lúc `09:00–11:00` và ca 2 lúc `11:00–13:00` trên cùng Khoang & Thợ $\rightarrow$ Thành công 100% nhờ quy ước `[)`.
+- [x] **AC4 — Cancelled Slot Re-bookable Immediately (Invariant #7):** Khi ca `09:00–11:00` đổi `status = 'CANCELLED'`, `INSERT` một ca mới trùng đúng `09:00–11:00` trên cùng Khoang & Thợ đó $\rightarrow$ Thành công ngay lập tức.
+- [x] **AC5 — Cross-Dealership & Wrong-Owner Rejection (Invariant #5):** Integration test thử tạo `Appointment` tại Quận 7 nhưng truyền `service_bay_id` của Quận 1 (hoặc `vehicle_id` không thuộc `customer_id`) $\rightarrow$ PostgreSQL chặn ngay bằng lỗi Foreign Key `23503`.
+- [x] **AC6 — Idempotent Rolling Roster Generation:** Gọi hàm sinh lịch 60 ngày 2 lần liên tiếp không gây lỗi trùng khóa và không ghi đè các dòng đã được Manager đánh dấu `SICK_LEAVE` hoặc `MAINTENANCE`.

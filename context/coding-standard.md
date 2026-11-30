@@ -7,7 +7,7 @@ This document defines the coding, architectural, security, and UI standards for 
 ## 1. General TypeScript & Code Quality Standards
 
 * **Strict TypeScript:**
-  * `strict: true` enabled across both `NestJS` (`apps/api`) and `Next.js` (`apps/web`).
+  * `strict: true` enabled across both `NestJS` (`backend`) and `Next.js` (`frontend`).
   * **No `any` types:** Use concrete types, generics, discriminated unions, or `unknown` with runtime narrowing (Zod / type guards).
   * Define explicit interfaces/types for all DTOs, service contracts, API responses, and UI props.
 * **Naming Conventions:**

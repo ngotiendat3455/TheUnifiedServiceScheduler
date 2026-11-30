@@ -1,0 +1,20 @@
+{
+  "name": "the-unified-service-scheduler",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Unified Service Scheduler — Deterministic Automotive Service Scheduling with Conversational AI",
+  "scripts": {
+    "db:setup": "npm --prefix backend run db:setup",
+    "db:migrate": "npm --prefix backend run db:migrate",
+    "db:seed": "npm --prefix backend run db:seed",
+    "db:reset": "npm --prefix backend run db:reset",
+    "dev:api": "npm --prefix backend run start:dev",
+    "dev:web": "npm --prefix frontend run dev",
+    "build:api": "npm --prefix backend run build",
+    "build:web": "npm --prefix frontend run build",
+    "typecheck:api": "npm --prefix backend run typecheck",
+    "test": "npm --prefix backend run test",
+    "test:db": "npm --prefix backend run test:db",
+    "test:e2e": "npm --prefix backend run test:e2e"
+  }
+}

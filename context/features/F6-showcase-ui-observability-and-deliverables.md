@@ -179,10 +179,10 @@
 
 ## Phần 3: Kiến Trúc Component Next.js & Ma Trận Trạng Thái UX
 
-### 3.1. Tổ Chức Cây Thư Mục (`apps/web/src/` — Tuân thủ `coding-standard.md`)
+### 3.1. Tổ Chức Cây Thư Mục (`frontend/src/` — Tuân thủ `coding-standard.md`)
 
 ```text
-apps/web/src/
+frontend/src/
 ├── app/
 │   ├── globals.css                                 # Tailwind CSS v4 (@import "tailwindcss"; @theme {...})
 │   ├── layout.tsx                                  # Root layout + GlobalPersonaTopBar (Server Component)
