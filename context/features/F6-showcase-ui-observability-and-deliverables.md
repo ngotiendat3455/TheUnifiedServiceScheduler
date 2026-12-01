@@ -1,7 +1,7 @@
 # Feature Spec F6: Thin Next.js Showcase UI (Design Thinking & Wireframes), Observability & Final Deliverables
 
 * **Feature ID:** `F6`
-* **Trạng thái:** `SPEC_READY` (Đã bổ sung đầy đủ phân tích Design Thinking UX, Wireframes chi tiết, Cây Component & Ma trận Trạng thái cho cả 2 màn hình)
+* **Trạng thái:** `DONE` (Đã hoàn thiện Next.js Showcase UI `/` & `/dashboard`, Observability, `openapi.yaml`, `demo-harness`, `system-design.md` & `README.md`)
 * **Phụ thuộc:** `F1` $\rightarrow$ `F5`, [coding-standard.md](file:///d:/AssignmentKeyloop/context/coding-standard.md), [requirement.md](file:///d:/AssignmentKeyloop/requirement.md)
 * **Mục tiêu cốt lõi:** Xây dựng lớp giao diện trình diễn tinh gọn nhưng có chiều sâu nghiệp vụ bằng **Next.js App Router + Tailwind CSS v4** xoay quanh đúng **2 màn hình vận hành cốt lõi** (`/` cho Chủ xe và `/dashboard` cho Lễ tân & Quản lý), kết hợp **Observability (`nestjs-pino` + Metrics)**, xuất **`openapi.yaml`** và đóng gói trọn bộ bàn giao khởi chạy dưới 15 phút.
 
@@ -241,8 +241,8 @@ frontend/src/
 
 ## Phần 5: Tiêu Chí Nghiệm Thu Chặng F6 (`Acceptance Criteria`)
 
-- [ ] **AC1 — Clean Tailwind v4 & Unified Customer Portal (`/`):** Cấu hình đúng `@theme` trong `globals.css` (không có `tailwind.config.*`); đặt lịch thành công qua cả AI Chat (có `Citation Pill` + `ProposalGroundingCard`) lẫn Form chọn giờ truyền thống, hiển thị ngay bên cột *Lịch hẹn của tôi*.
-- [ ] **AC2 — Live Operations Command Center (`/dashboard`):** Render chuẩn xác Timeline 2 tầng (Khoang & Thợ) kèm các khối `Block Time`; thực hiện mượt toàn bộ thao tác: Lễ tân xác nhận trước 1h (`VERIFIED` / `CANCELLED`), tạo/xóa `Block Time`, Quản lý báo thợ nghỉ ốm và điều phối thủ công `AWAITING_REASSIGNMENT -> CONFIRMED` (hoặc `Reschedule` khi hết thợ EV).
-- [ ] **AC3 — Synchronized `openapi.yaml` & Concurrency Demo Script:** `npm run openapi:export` tạo file `openapi.yaml` chuẩn xác; script `demo-harness` chạy pass cả 4 kịch bản.
-- [ ] **AC4 — Observability & Secret Hygiene:** Header `x-correlation-id` có mặt trên mọi response; không rò rỉ biến môi trường nhạy cảm trên `/health` hay logs.
-- [ ] **AC5 — Clean Machine Handover Gate:** Khởi tạo từ DB trống hoàn tất dưới 5 phút và 100% Unit + Integration + Concurrency Tests chạy xanh với `0` lỗi.
+- [x] **AC1 — Clean Tailwind v4 & Unified Customer Portal (`/`):** Cấu hình đúng `@theme` trong `globals.css` (không có `tailwind.config.*`); đặt lịch thành công qua cả AI Chat (có `Citation Pill` + `ProposalGroundingCard`) lẫn Form chọn giờ truyền thống, hiển thị ngay bên cột *Lịch hẹn của tôi*.
+- [x] **AC2 — Live Operations Command Center (`/dashboard`):** Render chuẩn xác Timeline 2 tầng (Khoang & Thợ) kèm các khối `Block Time`; thực hiện mượt toàn bộ thao tác: Lễ tân xác nhận trước 1h (`VERIFIED` / `CANCELLED`), tạo/xóa `Block Time`, Quản lý báo thợ nghỉ ốm và điều phối thủ công `AWAITING_REASSIGNMENT -> CONFIRMED` (hoặc `Reschedule` khi hết thợ EV).
+- [x] **AC3 — Synchronized `openapi.yaml` & Concurrency Demo Script:** `npm run openapi:export` tạo file `openapi.yaml` chuẩn xác; script `demo-harness` chạy pass cả 4 kịch bản.
+- [x] **AC4 — Observability & Secret Hygiene:** Header `x-correlation-id` có mặt trên mọi response; không rò rỉ biến môi trường nhạy cảm trên `/health` hay logs.
+- [x] **AC5 — Clean Machine Handover Gate:** Khởi tạo từ DB trống hoàn tất dưới 5 phút và 100% Unit + Integration + Concurrency Tests chạy xanh với `0` lỗi.

@@ -1,0 +1,2053 @@
+openapi: 3.0.0
+paths:
+  /api/v1/health:
+    get:
+      operationId: HealthController_checkHealth
+      parameters: []
+      responses:
+        '200':
+          description: Service and PostgreSQL are healthy
+      summary: Check API and PostgreSQL liveness without exposing secrets
+      tags:
+        - System Health
+  /api/v1/metrics:
+    get:
+      operationId: MetricsController_getMetrics
+      parameters: []
+      responses:
+        '200':
+          description: Live observability metrics snapshot
+      summary: Expose operational booking attempt counters, DB transaction lock durations, and AI latency/cache telemetry
+      tags:
+        - Observability & Metrics
+  /api/v1/auth/register:
+    post:
+      operationId: AuthController_register
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponseDto'
+        '400':
+          description: Invalid registration input
+        '409':
+          description: Email or initial vehicle already exists
+      summary: Register a new Vehicle Owner (CUSTOMER) account and issue HttpOnly JWT cookie
+      tags:
+        - Auth & Persona RBAC
+  /api/v1/auth/login:
+    post:
+      operationId: AuthController_login
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponseDto'
+        '401':
+          description: Invalid email or password
+      summary: Authenticate with email & password and issue HttpOnly JWT cookie
+      tags:
+        - Auth & Persona RBAC
+  /api/v1/auth/demo-login:
+    post:
+      operationId: AuthController_demoLogin
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoLoginDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponseDto'
+        '403':
+          description: Demo switch disabled in production
+      summary: 1-Click Demo Persona Switch (CUSTOMER_MINH | ADVISOR_LAN | MANAGER_HUNG)
+      tags:
+        - Auth & Persona RBAC
+  /api/v1/auth/logout:
+    post:
+      operationId: AuthController_logout
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponseDto'
+      summary: Clear HttpOnly JWT session cookie idempotently
+      tags:
+        - Auth & Persona RBAC
+  /api/v1/auth/me:
+    get:
+      operationId: AuthController_getMe
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileDto'
+        '401':
+          description: Missing or invalid JWT
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Get authenticated user profile (via HttpOnly Cookie or Bearer JWT)
+      tags:
+        - Auth & Persona RBAC
+  /api/v1/auth/scope/manager/{dealershipId}:
+    get:
+      operationId: AuthController_verifyManagerDealershipScope
+      parameters:
+        - name: dealershipId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Manager access verified for dealership
+        '403':
+          description: Role or cross-dealership violation
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Verify WORKSHOP_MANAGER role and strict dealership branch isolation
+      tags:
+        - Auth & Persona RBAC
+  /api/v1/auth/scope/vehicles/{vehicleId}:
+    get:
+      operationId: AuthController_verifyVehicleOwnershipScope
+      parameters:
+        - name: vehicleId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Vehicle ownership verified
+        '403':
+          description: Cross-customer access forbidden
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Verify customer resource ownership (Anti-IDOR) on a specific vehicle
+      tags:
+        - Auth & Persona RBAC
+  /api/v1/dealerships:
+    get:
+      operationId: DealershipsController_listDealerships
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DealershipResponseDto'
+      summary: List active service dealerships and default operating hours
+      tags:
+        - Master Catalog & Vehicles
+  /api/v1/service-types:
+    get:
+      operationId: ServiceTypesController_listServiceTypes
+      parameters:
+        - name: powertrain
+          required: false
+          in: query
+          description: Filter compatible service packages by powertrain
+          schema:
+            type: string
+            enum:
+              - ICE
+              - HYBRID
+              - EV
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ServiceTypeResponseDto'
+      summary: List standardized workshop service packages (optional powertrain filter)
+      tags:
+        - Master Catalog & Vehicles
+  /api/v1/vehicles/my:
+    get:
+      operationId: VehiclesController_listMyVehicles
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VehicleResponseDto'
+      security:
+        - cookie: []
+        - bearer: []
+      summary: List vehicles owned by the authenticated customer
+      tags:
+        - Master Catalog & Vehicles
+  /api/v1/vehicles:
+    post:
+      operationId: VehiclesController_createVehicle
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVehicleDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehicleResponseDto'
+        '409':
+          description: VIN or license plate already exists
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Add a new vehicle for the customer (duplicate VIN/plate returns 409)
+      tags:
+        - Master Catalog & Vehicles
+  /api/v1/availability:
+    get:
+      operationId: AvailabilityController_getAvailability
+      parameters:
+        - name: dealershipId
+          required: true
+          in: query
+          description: Target dealership UUID
+          schema:
+            type: string
+        - name: serviceTypeId
+          required: true
+          in: query
+          description: Target service package UUID
+          schema:
+            type: string
+        - name: date
+          required: true
+          in: query
+          description: Local date in YYYY-MM-DD format
+          schema:
+            example: '2026-12-05'
+            type: string
+        - name: vehicleId
+          required: false
+          in: query
+          description: Optional customer vehicle UUID for early powertrain compatibility validation
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityResponseDto'
+        '400':
+          description: Invalid date horizon or incompatible powertrain
+        '404':
+          description: Dealership, serviceType, or vehicle not found
+      summary: Check continuous real-time slot availability across open ServiceBays and qualified Technicians
+      tags:
+        - Availability & Appointments
+  /api/v1/appointments:
+    post:
+      operationId: AppointmentsController_createAppointment
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAppointmentDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponseDto'
+        '400':
+          description: Invalid window, horizon, or powertrain mismatch
+        '403':
+          description: Cross-customer or cross-dealership violation
+        '409':
+          description: No bay or qualified technician available
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Create a CONFIRMED appointment atomically (ordered SELECT FOR UPDATE locks + Skill Conservation)
+      tags:
+        - Availability & Appointments
+    get:
+      operationId: AppointmentsController_listAppointments
+      parameters:
+        - name: date
+          required: false
+          in: query
+          description: Optional local date filter (YYYY-MM-DD)
+          schema:
+            example: '2026-12-05'
+            type: string
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - CONFIRMED
+              - AWAITING_REASSIGNMENT
+              - IN_PROGRESS
+              - COMPLETED
+              - CANCELLED
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AppointmentResponseDto'
+      security:
+        - cookie: []
+        - bearer: []
+      summary: List appointments (auto-scoped to customerId for CUSTOMER or dealershipId for STAFF)
+      tags:
+        - Availability & Appointments
+  /api/v1/appointments/{id}:
+    get:
+      operationId: AppointmentsController_getAppointment
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponseDto'
+        '403':
+          description: Forbidden cross-customer or cross-dealership access
+        '404':
+          description: Appointment not found
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Get appointment details by UUID with strict ownership/branch check
+      tags:
+        - Availability & Appointments
+  /api/v1/appointments/{id}/cancel:
+    patch:
+      operationId: AppointmentsController_cancelAppointment
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelAppointmentDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponseDto'
+        '400':
+          description: Invalid status transition
+        '403':
+          description: Forbidden cross-customer or cross-dealership access
+      security:
+        - cookie: []
+        - bearer: []
+      summary: 'Cancel appointment and release ServiceBay & Technician immediately (Invariant #7)'
+      tags:
+        - Availability & Appointments
+  /api/v1/appointments/{id}/replacement-options:
+    get:
+      operationId: AppointmentsController_getReplacementOptions
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReplacementOptionsResponseDto'
+      security:
+        - cookie: []
+        - bearer: []
+      summary: List qualified on-duty Technicians and open ServiceBays available for manual reassignment
+      tags:
+        - Availability & Appointments
+  /api/v1/appointments/{id}/reassign:
+    post:
+      operationId: AppointmentsController_manualReassign
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualReassignDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponseDto'
+        '400':
+          description: SKILL_MISMATCH or invalid state
+        '409':
+          description: RESOURCE_UNAVAILABLE
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Manually reassign Technician and/or ServiceBay and restore status to CONFIRMED (3-Pillar Gate)
+      tags:
+        - Availability & Appointments
+  /api/v1/appointments/{id}/reschedule:
+    post:
+      operationId: AppointmentsController_rescheduleAppointment
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescheduleAppointmentDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponseDto'
+        '409':
+          description: No bay or qualified technician at new window
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Reschedule appointment to a new start time with atomic bay/technician allocation
+      tags:
+        - Availability & Appointments
+  /api/v1/appointments/{id}/verify-arrival:
+    patch:
+      operationId: AppointmentsController_verifyArrival
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponseDto'
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Mark 1-hour pre-arrival check as VERIFIED (only allowed when status === CONFIRMED)
+      tags:
+        - Availability & Appointments
+  /api/v1/appointments/{id}/status:
+    patch:
+      operationId: AppointmentsController_updateStatus
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAppointmentStatusDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponseDto'
+        '400':
+          description: APPOINTMENT_AWAITING_REASSIGNMENT or invalid transition
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Advance workshop appointment status (CONFIRMED -> IN_PROGRESS -> COMPLETED; blocks AWAITING_REASSIGNMENT)
+      tags:
+        - Availability & Appointments
+  /api/v1/operations/dashboard/daily:
+    get:
+      operationId: OperationsController_getDailyDashboard
+      parameters:
+        - name: date
+          required: false
+          in: query
+          description: Local date in YYYY-MM-DD (defaults to today in dealership timezone)
+          schema:
+            example: '2026-12-05'
+            type: string
+        - name: referenceTime
+          required: false
+          in: query
+          description: Optional ISO-8601 reference clock for evaluating the 90-minute pre-arrival queue window
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyDashboardResponseDto'
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Get aggregated Daily Workshop Operations Board (KPIs, Bay/Tech Gantt rows, Pre-Arrival & Reassignment queues)
+      tags:
+        - Workshop Operations & Rolling Scheduler
+  /api/v1/operations/resource-blocks:
+    post:
+      operationId: OperationsController_createResourceBlock
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateResourceBlockDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateResourceBlockResponseDto'
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Create intraday Block Time on a ServiceBay or Technician and downgrade overlapping CONFIRMED bookings
+      tags:
+        - Workshop Operations & Rolling Scheduler
+  /api/v1/operations/resource-blocks/{id}:
+    delete:
+      operationId: OperationsController_deactivateResourceBlock
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceBlockItemDto'
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Deactivate an intraday Block Time and reopen slot capacity
+      tags:
+        - Workshop Operations & Rolling Scheduler
+  /api/v1/operations/rosters/technicians/{rosterId}:
+    patch:
+      operationId: OperationsController_updateTechnicianRoster
+      parameters:
+        - name: rosterId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTechnicianRosterDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Update daily technician attendance (e.g. SICK_LEAVE / OFF) and downgrade affected CONFIRMED bookings
+      tags:
+        - Workshop Operations & Rolling Scheduler
+  /api/v1/operations/technicians/{id}/active:
+    patch:
+      operationId: OperationsController_updateTechnicianActive
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTechnicianActiveDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Toggle technician active status and downgrade upcoming CONFIRMED bookings if deactivated
+      tags:
+        - Workshop Operations & Rolling Scheduler
+  /api/v1/operations/schedules/bays/{scheduleId}:
+    patch:
+      operationId: OperationsController_updateBaySchedule
+      parameters:
+        - name: scheduleId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBayScheduleDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Update daily ServiceBay status (OPEN / MAINTENANCE) and downgrade affected CONFIRMED bookings
+      tags:
+        - Workshop Operations & Rolling Scheduler
+  /api/v1/operations/holidays:
+    post:
+      operationId: OperationsController_createHoliday
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDealershipHolidayDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Register dealership holiday (rejects with 409 HAS_ACTIVE_APPOINTMENTS if active bookings exist on that date)
+      tags:
+        - Workshop Operations & Rolling Scheduler
+  /api/v1/operations/rosters/sync:
+    post:
+      operationId: OperationsController_triggerRollingSync
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Manually trigger non-destructive 60-day rolling schedule & roster synchronization
+      tags:
+        - Workshop Operations & Rolling Scheduler
+  /api/v1/chat/messages:
+    post:
+      operationId: ChatController_sendMessage
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendChatMessageDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatTurnResponseDto'
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Send message to Unified AI Service Advisor (Hybrid RAG + Return of Control + 2-Turn Confirmation Gate)
+      tags:
+        - Conversational AI Booking (Bedrock Agent ROC + Hybrid RAG)
+  /api/v1/chat/sessions/active:
+    get:
+      operationId: ChatController_getActiveSession
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActiveChatSessionResponseDto'
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Load active persistent chat session with full message history, citations, and pending proposal (F5 reload safe)
+      tags:
+        - Conversational AI Booking (Bedrock Agent ROC + Hybrid RAG)
+  /api/v1/chat/sessions/new:
+    post:
+      operationId: ChatController_createNewSession
+      parameters: []
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActiveChatSessionResponseDto'
+      security:
+        - cookie: []
+        - bearer: []
+      summary: Close current chat session and initialize a fresh session
+      tags:
+        - Conversational AI Booking (Bedrock Agent ROC + Hybrid RAG)
+info:
+  title: The Unified Service Scheduler API
+  description: Deterministic Automotive Service Scheduling & Conversational AI Backend (NestJS + PostgreSQL 16 + AWS Bedrock)
+  version: 1.0.0
+  contact: {}
+tags: []
+servers: []
+components:
+  securitySchemes:
+    bearer:
+      scheme: bearer
+      bearerFormat: JWT
+      type: http
+    cookie:
+      type: apiKey
+      in: cookie
+      name: kss_access_token
+  schemas:
+    InitialVehicleDto:
+      type: object
+      properties:
+        vin:
+          type: string
+          example: 1HGCM82633A999999
+          description: 17-character Vehicle Identification Number
+        licensePlate:
+          type: string
+          example: 51K-123.45
+          description: Vehicle license plate
+        make:
+          type: string
+          example: Honda
+        model:
+          type: string
+          example: Civic RS
+        year:
+          type: number
+          example: 2025
+        powertrain:
+          type: string
+          enum:
+            - ICE
+            - HYBRID
+            - EV
+          example: ICE
+        currentMileageKm:
+          type: number
+          example: 12000
+          default: 0
+      required:
+        - vin
+        - licensePlate
+        - make
+        - model
+        - year
+        - powertrain
+    RegisterDto:
+      type: object
+      properties:
+        email:
+          type: string
+          example: khachhang.moi@example.com
+        password:
+          type: string
+          example: StrongPass@123
+          minLength: 8
+          maxLength: 72
+        fullName:
+          type: string
+          example: Lê Quốc Bảo
+          minLength: 2
+          maxLength: 150
+        phone:
+          type: string
+          example: '0909112233'
+          minLength: 9
+          maxLength: 20
+        initialVehicle:
+          $ref: '#/components/schemas/InitialVehicleDto'
+      required:
+        - email
+        - password
+        - fullName
+        - phone
+    UserVehicleSummaryDto:
+      type: object
+      properties:
+        id:
+          type: string
+        vin:
+          type: string
+        licensePlate:
+          type: string
+        make:
+          type: string
+        model:
+          type: string
+        year:
+          type: number
+        powertrain:
+          type: string
+          enum:
+            - ICE
+            - HYBRID
+            - EV
+        currentMileageKm:
+          type: number
+      required:
+        - id
+        - vin
+        - licensePlate
+        - make
+        - model
+        - year
+        - powertrain
+        - currentMileageKm
+    UserDealershipSummaryDto:
+      type: object
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        address:
+          type: string
+        timezone:
+          type: string
+      required:
+        - id
+        - code
+        - name
+        - address
+        - timezone
+    UserProfileDto:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        fullName:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+          enum:
+            - CUSTOMER
+            - SERVICE_ADVISOR
+            - WORKSHOP_MANAGER
+        dealershipId:
+          type: object
+          nullable: true
+        vehicles:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserVehicleSummaryDto'
+        dealership:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/UserDealershipSummaryDto'
+        createdAt:
+          type: string
+      required:
+        - id
+        - email
+        - fullName
+        - phone
+        - role
+        - createdAt
+    AuthSessionResponseDto:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/UserProfileDto'
+        accessToken:
+          type: string
+          description: >-
+            Signed JWT (also set automatically as HttpOnly Cookie for browser requests; provided in JSON for
+            Swagger/cURL Bearer usage)
+      required:
+        - user
+        - accessToken
+    LoginDto:
+      type: object
+      properties:
+        email:
+          type: string
+          example: minh.nguyen@example.com
+        password:
+          type: string
+          example: Password@123
+      required:
+        - email
+        - password
+    DemoLoginDto:
+      type: object
+      properties:
+        persona:
+          type: string
+          enum:
+            - CUSTOMER_MINH
+            - ADVISOR_LAN
+            - MANAGER_HUNG
+          example: CUSTOMER_MINH
+      required:
+        - persona
+    LogoutResponseDto:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+      required:
+        - success
+    DealershipResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+          example: HCM_Q7
+        name:
+          type: string
+        address:
+          type: string
+        timezone:
+          type: string
+          example: Asia/Ho_Chi_Minh
+        defaultOpenTime:
+          type: string
+          example: '08:00'
+        defaultCloseTime:
+          type: string
+          example: '17:00'
+        slotStepMinutes:
+          type: number
+          example: 30
+      required:
+        - id
+        - code
+        - name
+        - address
+        - timezone
+        - defaultOpenTime
+        - defaultCloseTime
+        - slotStepMinutes
+    ServiceTypeResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+          example: MAINT_MAJOR_40K
+        name:
+          type: string
+        description:
+          type: string
+        durationMinutes:
+          type: number
+          example: 120
+        requiredSkill:
+          type: string
+          enum:
+            - GENERAL_MAINTENANCE
+            - BRAKE_CHASSIS
+            - AC_ELECTRICAL
+            - DIAGNOSTICS
+            - EV_HIGH_VOLTAGE
+        compatiblePowertrains:
+          type: array
+          items:
+            type: string
+            enum:
+              - ICE
+              - HYBRID
+              - EV
+        estimatedPriceVnd:
+          type: number
+          example: 3850000
+      required:
+        - id
+        - code
+        - name
+        - description
+        - durationMinutes
+        - requiredSkill
+        - compatiblePowertrains
+        - estimatedPriceVnd
+    VehicleResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+        customerId:
+          type: string
+        vin:
+          type: string
+        licensePlate:
+          type: string
+        make:
+          type: string
+        model:
+          type: string
+        year:
+          type: number
+        powertrain:
+          type: string
+          enum:
+            - ICE
+            - HYBRID
+            - EV
+        currentMileageKm:
+          type: number
+      required:
+        - id
+        - customerId
+        - vin
+        - licensePlate
+        - make
+        - model
+        - year
+        - powertrain
+        - currentMileageKm
+    CreateVehicleDto:
+      type: object
+      properties:
+        vin:
+          type: string
+          example: 1HGCM82633A555666
+          minLength: 17
+          maxLength: 17
+        licensePlate:
+          type: string
+          example: 51K-555.66
+        make:
+          type: string
+          example: Mazda
+        model:
+          type: string
+          example: CX-5
+        year:
+          type: number
+          example: 2024
+        powertrain:
+          type: string
+          enum:
+            - ICE
+            - HYBRID
+            - EV
+          example: ICE
+        currentMileageKm:
+          type: number
+          example: 18500
+          default: 0
+        customerId:
+          type: string
+          description: Target customer UUID (only used when workshop STAFF registers a vehicle on behalf of a customer)
+      required:
+        - vin
+        - licensePlate
+        - make
+        - model
+        - year
+        - powertrain
+    AvailabilityServiceTypeSummaryDto:
+      type: object
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        durationMinutes:
+          type: number
+        requiredSkill:
+          type: string
+          enum:
+            - GENERAL_MAINTENANCE
+            - BRAKE_CHASSIS
+            - AC_ELECTRICAL
+            - DIAGNOSTICS
+            - EV_HIGH_VOLTAGE
+      required:
+        - id
+        - code
+        - name
+        - durationMinutes
+        - requiredSkill
+    AvailableSlotDto:
+      type: object
+      properties:
+        startTime:
+          type: string
+          example: '2026-12-05T02:00:00.000Z'
+        endTime:
+          type: string
+          example: '2026-12-05T04:00:00.000Z'
+        localStartTime:
+          type: string
+          example: '09:00'
+        localEndTime:
+          type: string
+          example: '11:00'
+        availableBaysCount:
+          type: number
+          example: 3
+        availableTechniciansCount:
+          type: number
+          example: 3
+      required:
+        - startTime
+        - endTime
+        - localStartTime
+        - localEndTime
+        - availableBaysCount
+        - availableTechniciansCount
+    AvailabilityResponseDto:
+      type: object
+      properties:
+        dealershipId:
+          type: string
+        dealershipCode:
+          type: string
+        serviceType:
+          $ref: '#/components/schemas/AvailabilityServiceTypeSummaryDto'
+        date:
+          type: string
+          example: '2026-12-05'
+        timezone:
+          type: string
+          example: Asia/Ho_Chi_Minh
+        availableSlots:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailableSlotDto'
+      required:
+        - dealershipId
+        - dealershipCode
+        - serviceType
+        - date
+        - timezone
+        - availableSlots
+    CreateAppointmentDto:
+      type: object
+      properties:
+        dealershipId:
+          type: string
+          description: Target dealership UUID
+        vehicleId:
+          type: string
+          description: Customer vehicle UUID
+        serviceTypeId:
+          type: string
+          description: Standardized service package UUID
+        startTime:
+          type: string
+          example: '2026-12-05T02:00:00.000Z'
+          description: Appointment start timestamp in ISO-8601 UTC format
+        customerId:
+          type: string
+          description: Optional customer UUID when Service Advisor or Workshop Manager books on behalf of a customer
+        bookingChannel:
+          type: string
+          enum:
+            - WEB
+            - AI_CHAT
+            - WALK_IN
+        customerNotes:
+          type: string
+          maxLength: 500
+      required:
+        - dealershipId
+        - vehicleId
+        - serviceTypeId
+        - startTime
+    AppointmentDealershipSummaryDto:
+      type: object
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        address:
+          type: string
+        timezone:
+          type: string
+      required:
+        - id
+        - code
+        - name
+        - address
+        - timezone
+    AppointmentVehicleSummaryDto:
+      type: object
+      properties:
+        id:
+          type: string
+        vin:
+          type: string
+        licensePlate:
+          type: string
+        make:
+          type: string
+        model:
+          type: string
+        year:
+          type: number
+        powertrain:
+          type: string
+          enum:
+            - ICE
+            - HYBRID
+            - EV
+      required:
+        - id
+        - vin
+        - licensePlate
+        - make
+        - model
+        - year
+        - powertrain
+    AppointmentServiceTypeSummaryDto:
+      type: object
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        durationMinutes:
+          type: number
+        requiredSkill:
+          type: string
+          enum:
+            - GENERAL_MAINTENANCE
+            - BRAKE_CHASSIS
+            - AC_ELECTRICAL
+            - DIAGNOSTICS
+            - EV_HIGH_VOLTAGE
+      required:
+        - id
+        - code
+        - name
+        - durationMinutes
+        - requiredSkill
+    AppointmentBaySummaryDto:
+      type: object
+      properties:
+        id:
+          type: string
+        bayCode:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - bayCode
+        - name
+    AppointmentTechnicianSummaryDto:
+      type: object
+      properties:
+        id:
+          type: string
+        employeeCode:
+          type: string
+        fullName:
+          type: string
+      required:
+        - id
+        - employeeCode
+        - fullName
+    AppointmentResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+        bookingReference:
+          type: string
+          example: KLP-20261205-A1B2C3
+        status:
+          type: string
+          enum:
+            - CONFIRMED
+            - AWAITING_REASSIGNMENT
+            - IN_PROGRESS
+            - COMPLETED
+            - CANCELLED
+        arrivalConfirmationStatus:
+          type: string
+          enum:
+            - UNVERIFIED
+            - VERIFIED
+        bookingChannel:
+          type: string
+          enum:
+            - WEB
+            - AI_CHAT
+            - WALK_IN
+        startTime:
+          type: string
+        endTime:
+          type: string
+        reassignmentReason:
+          type: object
+          nullable: true
+        customerNotes:
+          type: object
+          nullable: true
+        cancelledReason:
+          type: object
+          nullable: true
+        cancelledAt:
+          type: object
+          nullable: true
+        verifiedAt:
+          type: object
+          nullable: true
+        customerId:
+          type: string
+        dealership:
+          $ref: '#/components/schemas/AppointmentDealershipSummaryDto'
+        vehicle:
+          $ref: '#/components/schemas/AppointmentVehicleSummaryDto'
+        serviceType:
+          $ref: '#/components/schemas/AppointmentServiceTypeSummaryDto'
+        serviceBay:
+          $ref: '#/components/schemas/AppointmentBaySummaryDto'
+        technician:
+          $ref: '#/components/schemas/AppointmentTechnicianSummaryDto'
+        createdAt:
+          type: string
+      required:
+        - id
+        - bookingReference
+        - status
+        - arrivalConfirmationStatus
+        - bookingChannel
+        - startTime
+        - endTime
+        - customerId
+        - dealership
+        - vehicle
+        - serviceType
+        - serviceBay
+        - technician
+        - createdAt
+    CancelAppointmentDto:
+      type: object
+      properties:
+        reason:
+          type: string
+          example: Customer requested schedule change
+          maxLength: 255
+    EligibleTechnicianOptionDto:
+      type: object
+      properties:
+        id:
+          type: string
+        employeeCode:
+          type: string
+        fullName:
+          type: string
+        skills:
+          type: array
+          items:
+            type: string
+            enum:
+              - GENERAL_MAINTENANCE
+              - BRAKE_CHASSIS
+              - AC_ELECTRICAL
+              - DIAGNOSTICS
+              - EV_HIGH_VOLTAGE
+        bookedMinutesOnDate:
+          type: number
+      required:
+        - id
+        - employeeCode
+        - fullName
+        - skills
+        - bookedMinutesOnDate
+    EligibleBayOptionDto:
+      type: object
+      properties:
+        id:
+          type: string
+        bayCode:
+          type: string
+        name:
+          type: string
+        bookedMinutesOnDate:
+          type: number
+      required:
+        - id
+        - bayCode
+        - name
+        - bookedMinutesOnDate
+    ReplacementOptionsResponseDto:
+      type: object
+      properties:
+        appointmentId:
+          type: string
+        status:
+          type: string
+          enum:
+            - CONFIRMED
+            - AWAITING_REASSIGNMENT
+            - IN_PROGRESS
+            - COMPLETED
+            - CANCELLED
+        reassignmentReason:
+          type: object
+          nullable: true
+        requiredSkill:
+          type: string
+          enum:
+            - GENERAL_MAINTENANCE
+            - BRAKE_CHASSIS
+            - AC_ELECTRICAL
+            - DIAGNOSTICS
+            - EV_HIGH_VOLTAGE
+        startTime:
+          type: string
+        endTime:
+          type: string
+        currentBayStillValid:
+          type: boolean
+        currentTechnicianStillValid:
+          type: boolean
+        eligibleTechnicians:
+          type: array
+          items:
+            $ref: '#/components/schemas/EligibleTechnicianOptionDto'
+        eligibleBays:
+          type: array
+          items:
+            $ref: '#/components/schemas/EligibleBayOptionDto'
+      required:
+        - appointmentId
+        - status
+        - requiredSkill
+        - startTime
+        - endTime
+        - currentBayStillValid
+        - currentTechnicianStillValid
+        - eligibleTechnicians
+        - eligibleBays
+    ManualReassignDto:
+      type: object
+      properties:
+        technicianId:
+          type: string
+          description: Replacement Technician UUID (same dealership, qualified & free)
+        serviceBayId:
+          type: string
+          description: Replacement ServiceBay UUID (same dealership, open & free)
+    RescheduleAppointmentDto:
+      type: object
+      properties:
+        newStartTime:
+          type: string
+          example: '2026-12-07T02:00:00.000Z'
+          description: New appointment start time in ISO-8601 UTC format
+      required:
+        - newStartTime
+    UpdateAppointmentStatusDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - IN_PROGRESS
+            - COMPLETED
+          example: IN_PROGRESS
+      required:
+        - status
+    DailyDashboardMetricsDto:
+      type: object
+      properties:
+        confirmedCount:
+          type: number
+        inProgressCount:
+          type: number
+        completedCount:
+          type: number
+        awaitingReassignmentCount:
+          type: number
+        pendingPreArrivalCount:
+          type: number
+        bayUtilizationRate:
+          type: number
+          example: 0.42
+      required:
+        - confirmedCount
+        - inProgressCount
+        - completedCount
+        - awaitingReassignmentCount
+        - pendingPreArrivalCount
+        - bayUtilizationRate
+    ResourceBlockItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+        dealershipId:
+          type: string
+        serviceBayId:
+          type: object
+          nullable: true
+        technicianId:
+          type: object
+          nullable: true
+        startTime:
+          type: string
+        endTime:
+          type: string
+        blockType:
+          type: string
+          enum:
+            - MAINTENANCE
+            - STAFF_UNAVAILABLE
+            - BREAK
+        reason:
+          type: string
+        isActive:
+          type: boolean
+      required:
+        - id
+        - dealershipId
+        - startTime
+        - endTime
+        - blockType
+        - reason
+        - isActive
+    DashboardBayRowDto:
+      type: object
+      properties:
+        scheduleId:
+          type: string
+        serviceBayId:
+          type: string
+        bayCode:
+          type: string
+        bayName:
+          type: string
+        isActive:
+          type: boolean
+        bayStatus:
+          type: string
+          enum:
+            - OPEN
+            - MAINTENANCE
+            - CLOSED_HOLIDAY
+        openTime:
+          type: string
+        closeTime:
+          type: string
+        notes:
+          type: object
+          nullable: true
+        appointments:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentResponseDto'
+        resourceBlocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceBlockItemDto'
+      required:
+        - scheduleId
+        - serviceBayId
+        - bayCode
+        - bayName
+        - isActive
+        - bayStatus
+        - openTime
+        - closeTime
+        - appointments
+        - resourceBlocks
+    DashboardTechnicianRowDto:
+      type: object
+      properties:
+        rosterId:
+          type: string
+        technicianId:
+          type: string
+        employeeCode:
+          type: string
+        fullName:
+          type: string
+        skills:
+          type: array
+          items:
+            type: string
+            enum:
+              - GENERAL_MAINTENANCE
+              - BRAKE_CHASSIS
+              - AC_ELECTRICAL
+              - DIAGNOSTICS
+              - EV_HIGH_VOLTAGE
+        isActive:
+          type: boolean
+        attendanceStatus:
+          type: string
+          enum:
+            - SCHEDULED
+            - ON_DUTY
+            - SICK_LEAVE
+            - 'OFF'
+        shiftStart:
+          type: string
+        shiftEnd:
+          type: string
+        absenceReason:
+          type: object
+          nullable: true
+        appointments:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentResponseDto'
+        resourceBlocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceBlockItemDto'
+      required:
+        - rosterId
+        - technicianId
+        - employeeCode
+        - fullName
+        - skills
+        - isActive
+        - attendanceStatus
+        - shiftStart
+        - shiftEnd
+        - appointments
+        - resourceBlocks
+    PreArrivalQueueItemDto:
+      type: object
+      properties:
+        appointmentId:
+          type: string
+        bookingReference:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        customerFullName:
+          type: string
+        customerPhone:
+          type: string
+        vehicleLabel:
+          type: string
+        serviceName:
+          type: string
+        bayName:
+          type: string
+        technicianFullName:
+          type: string
+      required:
+        - appointmentId
+        - bookingReference
+        - startTime
+        - endTime
+        - customerFullName
+        - customerPhone
+        - vehicleLabel
+        - serviceName
+        - bayName
+        - technicianFullName
+    DailyDashboardResponseDto:
+      type: object
+      properties:
+        dealership:
+          type: object
+        date:
+          type: string
+          example: '2026-12-05'
+        metrics:
+          $ref: '#/components/schemas/DailyDashboardMetricsDto'
+        bayRows:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardBayRowDto'
+        technicianRows:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardTechnicianRowDto'
+        preArrivalQueue:
+          type: array
+          items:
+            $ref: '#/components/schemas/PreArrivalQueueItemDto'
+        awaitingReassignmentQueue:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentResponseDto'
+      required:
+        - dealership
+        - date
+        - metrics
+        - bayRows
+        - technicianRows
+        - preArrivalQueue
+        - awaitingReassignmentQueue
+    CreateResourceBlockDto:
+      type: object
+      properties:
+        serviceBayId:
+          type: string
+          description: Target ServiceBay UUID (mutually exclusive with technicianId)
+        technicianId:
+          type: string
+          description: Target Technician UUID (mutually exclusive with serviceBayId)
+        startTime:
+          type: string
+          example: '2026-12-05T06:00:00.000Z'
+        endTime:
+          type: string
+          example: '2026-12-05T07:30:00.000Z'
+        blockType:
+          type: string
+          enum:
+            - MAINTENANCE
+            - STAFF_UNAVAILABLE
+            - BREAK
+          example: MAINTENANCE
+        reason:
+          type: string
+          example: 'Bảo trì van thủy lực cầu nâng #1'
+          maxLength: 255
+      required:
+        - startTime
+        - endTime
+        - blockType
+        - reason
+    CreateResourceBlockResponseDto:
+      type: object
+      properties:
+        resourceBlock:
+          $ref: '#/components/schemas/ResourceBlockItemDto'
+        impactedAppointments:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentResponseDto'
+      required:
+        - resourceBlock
+        - impactedAppointments
+    UpdateTechnicianRosterDto:
+      type: object
+      properties:
+        attendanceStatus:
+          type: string
+          enum:
+            - SCHEDULED
+            - ON_DUTY
+            - SICK_LEAVE
+            - 'OFF'
+          example: SICK_LEAVE
+        absenceReason:
+          type: string
+          example: Nghỉ ốm đột xuất buổi sáng
+          maxLength: 255
+      required:
+        - attendanceStatus
+    UpdateTechnicianActiveDto:
+      type: object
+      properties:
+        isActive:
+          type: boolean
+          example: false
+      required:
+        - isActive
+    UpdateBayScheduleDto:
+      type: object
+      properties:
+        bayStatus:
+          type: string
+          enum:
+            - OPEN
+            - MAINTENANCE
+            - CLOSED_HOLIDAY
+          example: MAINTENANCE
+        notes:
+          type: string
+          maxLength: 255
+      required:
+        - bayStatus
+    CreateDealershipHolidayDto:
+      type: object
+      properties:
+        holidayDate:
+          type: string
+          example: '2026-12-25'
+        name:
+          type: string
+          example: Ngày Kiểm Kê Xưởng Cuối Năm
+          maxLength: 150
+      required:
+        - holidayDate
+        - name
+    ChatGuidedActionDto:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - SELECT_SERVICE
+            - SWITCH_DATE
+            - SWITCH_DEALERSHIP
+            - CONFIRM_SLOT
+          example: SELECT_SERVICE
+        serviceCode:
+          type: string
+          example: MAINT_MAJOR_40K
+        dealershipCode:
+          type: string
+          example: HCM_Q7
+        date:
+          type: string
+          example: '2026-12-05'
+          description: Local date YYYY-MM-DD
+        startTimeIso:
+          type: string
+          example: '2026-12-05T02:00:00.000Z'
+          description: UTC ISO-8601 start time for CONFIRM_SLOT
+        vehicleId:
+          type: string
+          description: Explicit vehicle UUID override for guided booking
+      required:
+        - type
+    SendChatMessageDto:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Xe CR-V của anh đi gần 4 vạn km rồi, sáng thứ 7 tuần này Quận 7 lúc 9h còn chỗ không?
+          minLength: 1
+          maxLength: 1000
+        sessionId:
+          type: string
+          description: Optional existing chat session UUID
+        vehicleId:
+          type: string
+          description: Currently selected customer vehicle UUID in the UI
+        dealershipCode:
+          type: string
+          example: HCM_Q7
+        guidedAction:
+          description: >-
+            Optional structured guided-menu action for deterministic button interactions (still enforces Server-Side
+            Two-Turn Gate & ACID booking)
+          allOf:
+            - $ref: '#/components/schemas/ChatGuidedActionDto'
+      required:
+        - message
+    ChatTurnResponseDto:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        turnNumber:
+          type: number
+        reply:
+          type: string
+        citations:
+          type: array
+          items:
+            type: string
+        groundingCard:
+          type: object
+          nullable: true
+        confirmedAppointment:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/AppointmentResponseDto'
+        alternativeSlots:
+          type: array
+          items:
+            type: array
+        trace:
+          type: array
+          items:
+            type: array
+        telemetry:
+          type: object
+      required:
+        - sessionId
+        - turnNumber
+        - reply
+        - citations
+        - alternativeSlots
+        - trace
+        - telemetry
+    ChatHistoryMessageDto:
+      type: object
+      properties:
+        id:
+          type: string
+        turnNumber:
+          type: number
+        role:
+          type: string
+          example: USER
+        content:
+          type: string
+        citations:
+          type: array
+          items:
+            type: string
+        groundingCard:
+          type: object
+          nullable: true
+        toolTraces:
+          type: array
+          items:
+            type: array
+        appointmentId:
+          type: object
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - turnNumber
+        - role
+        - content
+        - citations
+        - toolTraces
+        - createdAt
+    ActiveChatSessionResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+        bedrockSessionId:
+          type: string
+        status:
+          type: string
+        turnCount:
+          type: number
+        rollingState:
+          type: object
+        pendingProposal:
+          type: object
+          nullable: true
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatHistoryMessageDto'
+      required:
+        - id
+        - bedrockSessionId
+        - status
+        - turnCount
+        - rollingState
+        - messages
