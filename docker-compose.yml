@@ -13,7 +13,11 @@ services:
     volumes:
       - kss_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kss_user} -d ${POSTGRES_DB:-unified_service_scheduler}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-kss_user} -d ${POSTGRES_DB:-unified_service_scheduler}",
+        ]
       interval: 3s
       timeout: 3s
       retries: 15
@@ -25,6 +29,99 @@ services:
     ports:
       - "${MAILPIT_SMTP_PORT:-1025}:1025"
       - "${MAILPIT_WEB_PORT:-8025}:8025"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: kss-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kss_user}:${POSTGRES_PASSWORD:-kss_password}@postgres:5432/${POSTGRES_DB:-unified_service_scheduler}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-kss-local-dev-jwt-secret-key-minimum-32-chars}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-24h}
+      AUTH_COOKIE_NAME: ${AUTH_COOKIE_NAME:-kss_access_token}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ENABLE_DEMO_PERSONA_SWITCH: ${ENABLE_DEMO_PERSONA_SWITCH:-true}
+      ROLLING_ROSTER_HORIZON_DAYS: ${ROLLING_ROSTER_HORIZON_DAYS:-60}
+      MAX_BOOKING_HORIZON_DAYS: ${MAX_BOOKING_HORIZON_DAYS:-30}
+      MIN_CUSTOMER_ADVANCE_MINUTES: ${MIN_CUSTOMER_ADVANCE_MINUTES:-120}
+      EMAIL_DISPATCH_MODE: ${EMAIL_DISPATCH_MODE:-SMTP}
+      REMINDER_DISPATCH_MODE: ${REMINDER_DISPATCH_MODE:-SANDBOX}
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_FROM: ${SMTP_FROM:-no-reply@keyloop-demo.vn}
+      CHAT_PROVIDER_MODE: ${CHAT_PROVIDER_MODE:-MOCK}
+      ENABLE_BEDROCK_AGENT_MEMORY: ${ENABLE_BEDROCK_AGENT_MEMORY:-false}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_PROFILE: ${AWS_PROFILE:-default}
+      AWS_SDK_LOAD_CONFIG: "1"
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:-us.amazon.nova-pro-v1:0}
+      BEDROCK_AGENT_ID: ${BEDROCK_AGENT_ID:-}
+      BEDROCK_AGENT_ALIAS_ID: ${BEDROCK_AGENT_ALIAS_ID:-}
+      BEDROCK_GUARDRAIL_ID: ${BEDROCK_GUARDRAIL_ID:-}
+      BEDROCK_GUARDRAIL_VERSION: ${BEDROCK_GUARDRAIL_VERSION:-}
+      BEDROCK_EMBEDDING_MODEL_ID: ${BEDROCK_EMBEDDING_MODEL_ID:-amazon.titan-embed-text-v2:0}
+    volumes:
+      - ${USERPROFILE:-${HOME}}/.aws:/root/.aws:ro
+    ports:
+      - "${PORT:-3001}:3001"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/api/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 6
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:3001/api/v1}
+    container_name: kss-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      API_BASE_URL: http://backend:3001/api/v1
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:3001/api/v1}
+      AUTH_COOKIE_NAME: ${AUTH_COOKIE_NAME:-kss_access_token}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
 
 volumes:
   kss_pgdata:

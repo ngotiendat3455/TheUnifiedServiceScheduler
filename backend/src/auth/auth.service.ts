@@ -266,10 +266,9 @@ export class AuthService {
   }
 
   private baseCookieOptions(): CookieOptions {
-    const nodeEnv = this.configService.get('NODE_ENV', { infer: true });
     return {
       httpOnly: true,
-      secure: nodeEnv === 'production',
+      secure: process.env.COOKIE_SECURE === 'true',
       sameSite: 'lax',
       path: '/',
     };

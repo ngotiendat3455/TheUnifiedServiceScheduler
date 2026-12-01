@@ -1,0 +1,196 @@
+openapi: 3.0.1
+info:
+  title: Keyloop Workshop Scheduling Return-of-Control Actions
+  description: Deterministic tools executed by NestJS over PostgreSQL 16 via AWS Bedrock Agent RETURN_CONTROL
+  version: 1.0.0
+paths:
+  /searchServiceGuides:
+    post:
+      operationId: searchServiceGuides
+      summary: Search official workshop Service Guides (SG-01..SG-10) using Hybrid Vector + BM25 RAG
+      description: Retrieves top grounded chunks for mileage schedules, vehicle symptoms, workshop policies, and out-of-scope rules.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - query
+              properties:
+                query:
+                  type: string
+                  description: Technical search query describing mileage, symptoms, or policy question
+                vehiclePowertrain:
+                  type: string
+                  enum: [ICE, HYBRID, EV]
+                  description: Optional powertrain filter of the customer's selected vehicle
+      responses:
+        '200':
+          description: Matched Service Guide chunks with recommended service code and online bookability flag
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  matches:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        guideId:
+                          type: string
+                        title:
+                          type: string
+                        recommendedServiceCode:
+                          type: string
+                          nullable: true
+                        isBookableOnline:
+                          type: boolean
+                        score:
+                          type: number
+                        excerpt:
+                          type: string
+
+  /checkSlotAvailability:
+    post:
+      operationId: checkSlotAvailability
+      summary: Check real-time continuous availability of ServiceBays and qualified Technicians
+      description: Reads PostgreSQL schedules without mutating data and records a pending proposal for the Confirmation Gate.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - dealershipCode
+                - serviceCode
+                - date
+              properties:
+                dealershipCode:
+                  type: string
+                  description: Dealership branch code such as HCM_Q7 or HCM_Q1
+                serviceCode:
+                  type: string
+                  description: Standardized service package code (e.g. MAINT_MAJOR_40K)
+                date:
+                  type: string
+                  description: Target local calendar date in YYYY-MM-DD format
+                vehicleId:
+                  type: string
+                  description: Customer vehicle UUID from CustomerVehicles context
+                preferredLocalTime:
+                  type: string
+                  description: Optional customer-preferred HH:MM start time (e.g. 09:00)
+      responses:
+        '200':
+          description: Available continuous time slots and recorded proposal metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dealershipCode:
+                    type: string
+                  serviceCode:
+                    type: string
+                  durationMinutes:
+                    type: integer
+                  date:
+                    type: string
+                  availableSlots:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        startTimeIso:
+                          type: string
+                        endTimeIso:
+                          type: string
+                        localStartTime:
+                          type: string
+                        localEndTime:
+                          type: string
+
+  /createConfirmedAppointment:
+    post:
+      operationId: createConfirmedAppointment
+      summary: Atomically lock a ServiceBay and qualified Technician to create a CONFIRMED appointment
+      description: Protected by Server-Side Confirmation Gate; only succeeds on a turn strictly after checkSlotAvailability was presented to the customer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - dealershipCode
+                - vehicleId
+                - serviceCode
+                - startTimeIso
+              properties:
+                dealershipCode:
+                  type: string
+                  description: Confirmed dealership branch code
+                vehicleId:
+                  type: string
+                  description: Confirmed customer vehicle UUID
+                serviceCode:
+                  type: string
+                  description: Confirmed service package code
+                startTimeIso:
+                  type: string
+                  description: Confirmed appointment start timestamp in ISO-8601 UTC format
+                customerNotes:
+                  type: string
+                  description: Optional symptom or request notes from the customer
+      responses:
+        '200':
+          description: Committed appointment details or structured gate/conflict feedback
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  bookingReference:
+                    type: string
+                  bayName:
+                    type: string
+                  technicianFullName:
+                    type: string
+
+  /cancelMyAppointment:
+    post:
+      operationId: cancelMyAppointment
+      summary: Cancel an existing appointment owned by the authenticated customer
+      description: Transitions appointment status to CANCELLED and releases ServiceBay and Technician immediately.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - bookingReference
+              properties:
+                bookingReference:
+                  type: string
+                  description: Booking reference code such as KLP-20261205-A1B2C3
+                reason:
+                  type: string
+                  description: Optional cancellation reason
+      responses:
+        '200':
+          description: Cancellation confirmation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  bookingReference:
+                    type: string

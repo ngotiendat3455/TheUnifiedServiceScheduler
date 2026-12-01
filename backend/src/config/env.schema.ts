@@ -30,6 +30,7 @@ export const envSchema = z.object({
     .default('false')
     .transform((v) => v === 'true'),
   AWS_REGION: z.string().default('us-east-1'),
+  BEDROCK_MODEL_ID: z.string().default('us.amazon.nova-pro-v1:0'),
   BEDROCK_AGENT_ID: z.string().optional().default(''),
   BEDROCK_AGENT_ALIAS_ID: z.string().optional().default(''),
   BEDROCK_GUARDRAIL_ID: z.string().optional().default(''),

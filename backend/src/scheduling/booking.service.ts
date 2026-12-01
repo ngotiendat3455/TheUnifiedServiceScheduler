@@ -24,6 +24,7 @@ import {
   APPOINTMENT_EVENTS,
   AppointmentEmailEventPayload,
 } from '../notifications/appointment-events';
+import { BookingOutcomeMetric, MetricsService } from '../observability/metrics.service';
 import {
   AppointmentResponseDto,
   CancelAppointmentDto,
@@ -113,6 +114,7 @@ export class BookingService {
     private readonly configService: ConfigService<AppEnv, true>,
     private readonly accessControlService: AccessControlService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly metricsService: MetricsService,
   ) {}
 
   async createAppointment(
@@ -263,6 +265,7 @@ export class BookingService {
     const bookingReference = this.generateBookingReference(workDateStr);
 
     let createdRecord: AppointmentWithRelations;
+    const txStartedAt = Date.now();
 
     try {
       createdRecord = await this.prisma.$transaction(
@@ -435,11 +438,33 @@ export class BookingService {
           timeout: 15_000,
         },
       );
+      this.metricsService.recordBookingAttempt(
+        effectiveChannel,
+        'confirmed',
+        Date.now() - txStartedAt,
+      );
     } catch (error: unknown) {
+      const txElapsed = Date.now() - txStartedAt;
       if (error instanceof DomainException) {
+        const outcome: BookingOutcomeMetric =
+          error.errorCode === 'NO_SERVICE_BAY_AVAILABLE'
+            ? 'conflict_no_bay'
+            : error.errorCode === 'NO_QUALIFIED_TECHNICIAN_AVAILABLE'
+              ? 'conflict_no_tech'
+              : error.errorCode === 'SLOT_CONFLICT'
+                ? 'conflict_slot'
+                : 'rejected_4xx';
+        this.metricsService.recordBookingAttempt(effectiveChannel, outcome, txElapsed);
         throw error;
       }
-      this.mapDatabaseConstraintError(error);
+      try {
+        this.mapDatabaseConstraintError(error);
+      } catch (mappedError: unknown) {
+        if (mappedError instanceof DomainException) {
+          this.metricsService.recordBookingAttempt(effectiveChannel, 'conflict_slot', txElapsed);
+        }
+        throw mappedError;
+      }
       throw error;
     }
 

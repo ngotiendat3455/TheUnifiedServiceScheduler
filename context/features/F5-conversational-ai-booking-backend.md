@@ -1,7 +1,7 @@
 # Feature Spec F5: Conversational AI Booking Backend (100% Unified Bedrock Agent, Hybrid RAG, Guardrails & Terraform)
 
 * **Feature ID:** `F5`
-* **Trạng thái:** `SPEC_READY` (Đã chốt kiến trúc **100% Unified Bedrock Agent + FinOps Optimization**)
+* **Trạng thái:** `DONE` (Đã triển khai Terraform IaC, Unified Bedrock Agent ROC, Hybrid `pgvector` RAG & vượt qua 100% Tests `AC1`–`AC8`)
 * **Phụ thuộc:** [F1-database-schema-and-seed.md](file:///d:/AssignmentKeyloop/context/features/F1-database-schema-and-seed.md), [F2-auth-login-register.md](file:///d:/AssignmentKeyloop/context/features/F2-auth-login-register.md), [F3-core-availability-and-booking-engine.md](file:///d:/AssignmentKeyloop/context/features/F3-core-availability-and-booking-engine.md), [coding-standard.md](file:///d:/AssignmentKeyloop/context/coding-standard.md), [ai-interaction.md](file:///d:/AssignmentKeyloop/context/ai-interaction.md)
 * **Mục tiêu cốt lõi:** Xây dựng phân hệ Đặt lịch Hội thoại AI đồng nhất dùng **100% AWS Bedrock Agent (`RETURN_CONTROL`)** cho mỗi request (không tách rời thành nhiều lời gọi LLM chồng chéo), kết hợp **Hybrid Vector RAG (`Titan Embeddings v2` + `pgvector`) trên bộ 10 `Service Guides`**, **Validate Input/Output 2 chiều**, **Terraform IaC**, và tối ưu chi phí theo chuẩn **FinOps** (`bedrock_session_id` + SQL Long-Term Context \$0).
 
@@ -184,11 +184,11 @@ infra/terraform/
 
 ## Phần 6: Tiêu Chí Nghiệm Thu Chặng F5 (`Acceptance Criteria`)
 
-- [ ] **AC1 — Validated Terraform IaC:** `terraform init -backend=false && terraform validate` trong `infra/terraform/` chạy thành công 100%, cấu hình đúng `custom_control = "RETURN_CONTROL"`, Guardrail và biến tùy chọn `enable_agent_memory = false`.
-- [ ] **AC2 — 10 `Service Guides` & Hybrid `pgvector` RAG:** Truy vấn *"xe đi 4 vạn km"* trả Top-1 là `SG-02` (`MAINT_MAJOR_40K`); *"lỗi sạc pin xe điện"* trả `SG-05` (`EV_HV_BATTERY_DIAG`); lọc `powertrain = 'EV'` loại bỏ gói thay dầu máy xăng `SG-01`.
-- [ ] **AC3 — Persistent Session & F5 Reload Continuity:** Tin nhắn cả 2 chiều, `citations`, `grounding_card` và `pending_proposal` được lưu đầy đủ trong `chat_sessions` & `chat_messages`; gọi `GET /chat/sessions/active` khôi phục nguyên vẹn lịch sử.
-- [ ] **AC4 — Input Escape & Guardrail Defense:** Ký tự `<`/`>` trong câu chat bị escape an toàn; câu lệnh tấn công Prompt Injection bị chặn và ghi log `SYSTEM_BLOCK`.
-- [ ] **AC5 — Two-Turn Confirmation Gate:** Lượt 1 chỉ đọc lịch trống và lưu `pending_proposal` (nếu Agent cố gọi `createConfirmedAppointment` ngay ở lượt 1 sẽ bị chặn trả `CONFIRMATION_REQUIRED`); Lượt 2 xác nhận mới ghi `CONFIRMED` (`AI_CHAT`) vào `appointments`.
-- [ ] **AC6 — Output Anti-Hallucination & `409` Recovery:** Cấm trả mã `KLP-...` ảo khi DB chưa commit; nếu gặp `409 Conflict` lúc chốt sẽ tự trả kèm 3 khung giờ trống thay thế gần nhất.
-- [ ] **AC7 — Out-of-Scope Policy Grounding (`SG-08`, `SG-09`):** Hỏi *"đồng sơn móp cửa"* hoặc *"độ pô"* trả hướng dẫn từ chối đặt tự động kèm `citations: ['SG-08']`, không tạo bản ghi `Appointment`.
-- [ ] **AC8 — Zero-Credential `MOCK` Parity:** Toàn bộ bộ test `AC2`–`AC7` chạy xanh trên máy trắng với `CHAT_PROVIDER_MODE=MOCK`.
+- [x] **AC1 — Validated Terraform IaC:** `terraform init -backend=false && terraform validate` trong `infra/terraform/` chạy thành công 100%, cấu hình đúng `custom_control = "RETURN_CONTROL"`, Guardrail và biến tùy chọn `enable_agent_memory = false`.
+- [x] **AC2 — 10 `Service Guides` & Hybrid `pgvector` RAG:** Truy vấn *"xe đi 4 vạn km"* trả Top-1 là `SG-02` (`MAINT_MAJOR_40K`); *"lỗi sạc pin xe điện"* trả `SG-05` (`EV_HV_BATTERY_DIAG`); lọc `powertrain = 'EV'` loại bỏ gói thay dầu máy xăng `SG-01`.
+- [x] **AC3 — Persistent Session & F5 Reload Continuity:** Tin nhắn cả 2 chiều, `citations`, `grounding_card` và `pending_proposal` được lưu đầy đủ trong `chat_sessions` & `chat_messages`; gọi `GET /chat/sessions/active` khôi phục nguyên vẹn lịch sử.
+- [x] **AC4 — Input Escape & Guardrail Defense:** Ký tự `<`/`>` trong câu chat bị escape an toàn; câu lệnh tấn công Prompt Injection bị chặn và ghi log `SYSTEM_BLOCK`.
+- [x] **AC5 — Two-Turn Confirmation Gate:** Lượt 1 chỉ đọc lịch trống và lưu `pending_proposal` (nếu Agent cố gọi `createConfirmedAppointment` ngay ở lượt 1 sẽ bị chặn trả `CONFIRMATION_REQUIRED`); Lượt 2 xác nhận mới ghi `CONFIRMED` (`AI_CHAT`) vào `appointments`.
+- [x] **AC6 — Output Anti-Hallucination & `409` Recovery:** Cấm trả mã `KLP-...` ảo khi DB chưa commit; nếu gặp `409 Conflict` lúc chốt sẽ tự trả kèm 3 khung giờ trống thay thế gần nhất.
+- [x] **AC7 — Out-of-Scope Policy Grounding (`SG-08`, `SG-09`):** Hỏi *"đồng sơn móp cửa"* hoặc *"độ pô"* trả hướng dẫn từ chối đặt tự động kèm `citations: ['SG-08']`, không tạo bản ghi `Appointment`.
+- [x] **AC8 — Zero-Credential `MOCK` Parity:** Toàn bộ bộ test `AC2`–`AC7` chạy xanh trên máy trắng với `CHAT_PROVIDER_MODE=MOCK`.

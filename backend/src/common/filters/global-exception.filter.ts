@@ -23,6 +23,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
 
+    const correlationId = request.header('x-correlation-id');
+    if (correlationId && !response.getHeader('x-correlation-id')) {
+      response.setHeader('x-correlation-id', correlationId);
+    }
+
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let errorCode: DomainErrorCode = 'INTERNAL_ERROR';
     let message: string | string[] = 'An unexpected internal error occurred.';

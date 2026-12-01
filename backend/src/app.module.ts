@@ -4,10 +4,12 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
+import { ChatModule } from './chat/chat.module';
 import { validateEnv } from './config/env.schema';
 import { DatabaseModule } from './database/database.module';
 import { HealthController } from './health/health.controller';
 import { NotificationsModule } from './notifications/notifications.module';
+import { ObservabilityModule } from './observability/observability.module';
 import { OperationsModule } from './operations/operations.module';
 import { SchedulingModule } from './scheduling/scheduling.module';
 
@@ -18,6 +20,7 @@ import { SchedulingModule } from './scheduling/scheduling.module';
       envFilePath: ['../.env', '.env'],
       validate: validateEnv,
     }),
+    ObservabilityModule,
     EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
     DatabaseModule,
@@ -26,6 +29,7 @@ import { SchedulingModule } from './scheduling/scheduling.module';
     CatalogModule,
     SchedulingModule,
     OperationsModule,
+    ChatModule,
   ],
   controllers: [HealthController],
 })
