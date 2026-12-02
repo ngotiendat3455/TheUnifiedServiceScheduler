@@ -22,6 +22,7 @@ It solves dealership **Overbooking** and **Skill Mismatch** by enforcing all **7
 ### Prerequisites
 * **Node.js** `>= 20` (tested on `v24.16.0`)
 * **Docker & Docker Compose**
+* **Environment file (`.env`):** Copy `.env.example` to `.env` (`cp .env.example .env`, or `copy .env.example .env` in Windows CMD). Default values run **100% offline** with `CHAT_PROVIDER_MODE="MOCK"` (`$0` AWS cost) and `EMAIL_DISPATCH_MODE="SMTP"` (delivering emails to Mailpit). To switch to live AWS Bedrock (`BEDROCK_LIVE`), follow [docs/runbook.md](./docs/runbook.md).
 
 ### Option A — Full-Stack Single-Command Docker Boot (Recommended)
 ```bash
@@ -49,11 +50,19 @@ npm run dev:api
 # Terminal 2 — Next.js Showcase UI (http://localhost:3000)
 npm run dev:web
 ```
-> `npm run db:setup` applies the `btree_gist` / `pgvector` SQL migrations, seeds 2 dealerships (`HCM_Q7`, `HCM_Q1`), 5 bays, 6 technicians with tiered skills, 6 service packages, 10 Service Guides (`docs/service-guides/SG-01..10.md`), 3 customer/staff demo personas, and generates 60 days of bay schedules & technician rosters in under 25 seconds.
+> `npm run db:setup` applies the `btree_gist` / `pgvector` SQL migrations, seeds 2 dealerships (`HCM_Q7`, `HCM_Q1`), 5 bays, 6 technicians with tiered skills, 6 service packages, 10 Service Guides (`docs/service-guides/SG-01..10.md`), 5 demo accounts (with 3 exposed as 1-Click Persona Switch buttons in the UI), and generates 60 days of bay schedules & technician rosters in under 25 seconds.
+
+### Demo Credentials (Swagger UI / API)
+The Web UI provides a **1-Click Persona Switch** in the top bar (`ENABLE_DEMO_PERSONA_SWITCH="true"`). To test directly via **Swagger UI** (`http://localhost:3001/api/docs`) or `curl`, use password `Password@123`:
+* **Customer (Honda CR-V ICE + VinFast VF8 EV):** `minh.nguyen@example.com`
+* **Service Advisor (`HCM_Q7`):** `lan.le@keyloop-demo.vn`
+* **Workshop Manager (`HCM_Q7`):** `hung.tran@keyloop-demo.vn`
 
 ---
 
 ## Automated Verification & Scripts
+
+> **Prerequisite:** Ensure `.env` exists and PostgreSQL is running and seeded (either Option A is running, or `docker compose up -d postgres && npm run db:setup`) before running `test:db`, `test:e2e`, or `demo:harness`.
 
 | Command | Description |
 | :--- | :--- |
@@ -69,6 +78,7 @@ npm run dev:web
 
 ## Documentation & Deliverables
 * **System Design Document:** [docs/system-design.md](./docs/system-design.md)
+* **Operations & AWS Bedrock Runbook:** [docs/runbook.md](./docs/runbook.md)
 * **OpenAPI Contract:** [openapi.yaml](./openapi.yaml)
 * **cURL Verification Guide:** [docs/curl-examples.md](./docs/curl-examples.md)
 * **Terraform AWS Bedrock IaC:** [infra/terraform/](./infra/terraform/)

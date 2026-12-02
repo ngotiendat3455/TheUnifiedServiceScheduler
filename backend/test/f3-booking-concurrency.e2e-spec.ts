@@ -548,6 +548,7 @@ describe('Feature F3 — Availability, ACID Booking, 20-Way Concurrency & Async 
   });
 
   it('AC8 — dispatches post-commit confirmation & cancellation emails asynchronously and isolates SMTP failures from DB commits', async () => {
+    process.env.EMAIL_DISPATCH_MODE = 'SANDBOX';
     emailService.clearOutbox();
     const targetDate = workDates[6];
     const startIso = localDateTimeToUtc(targetDate, '14:00:00', 'Asia/Ho_Chi_Minh').toISOString();
